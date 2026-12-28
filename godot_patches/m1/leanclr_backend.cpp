@@ -18,7 +18,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <type_traits>
-#ifdef WEB_ENABLED
+#if defined(WEB_ENABLED) && defined(__EMSCRIPTEN__)
 #include "modules/modules_enabled.gen.h"
 
 #include <emscripten/heap.h>
@@ -240,7 +240,7 @@ bool validate_payload() {
 		managed_msg = String("LEANCLR_MANAGED_EXCEPTION ") + String::utf16(text);
 		print_line(managed_msg);
 	}
-#if defined(WEB_ENABLED) && defined(MODULE_MINIGAME_SDK_ENABLED)
+#if defined(WEB_ENABLED) && defined(__EMSCRIPTEN__) && defined(MODULE_MINIGAME_SDK_ENABLED)
 	String report = managed_msg.is_empty() ? fatal_msg : (fatal_msg + "\n" + managed_msg);
 	godot_js_mg_report_log("error", report.utf8().get_data());
 #endif
@@ -521,7 +521,7 @@ bool initialize() {
 
 void shutdown() {
 	if (session) {
-#ifdef WEB_ENABLED
+#if defined(WEB_ENABLED) && defined(__EMSCRIPTEN__)
 		print_line("LEANCLR_WASM_MEMORY bytes=" + itos(emscripten_get_heap_size()));
 #endif
 		LeanclrEngineError error{};

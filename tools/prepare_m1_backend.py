@@ -133,6 +133,8 @@ def main():
                         help='Optional LeanAOT C++ output directory to auto-discover aot-hashes.json / aot-manifest.json')
     parser.add_argument('--aot-input-dir', type=Path, action='append', default=[],
                         help='Optional directory containing .dll / .dll.bytes AOT inputs to hash')
+    parser.add_argument('--calli-dir', type=Path, default=None,
+                        help='Optional directory containing calli_bridges.json and receiving generated modules.cpp (defaults to build/m1/calli)')
     args = parser.parse_args()
 
     godot = ROOT / 'extern/godot'
@@ -209,6 +211,7 @@ if leanclr_runtime and not env.editor_build:
 '''
         scsub.write_text(text, encoding='utf-8', newline='\n')
 
+    calli_dir = (args.calli_dir or (ROOT / 'build/m1/calli')).resolve()
     aot_hashes = _collect_aot_module_hashes(args)
     lock = json.loads((ROOT / 'dependencies.json').read_text(encoding='utf-8'))
     contract = [
@@ -217,7 +220,7 @@ if leanclr_runtime and not env.editor_build:
         hashlib.sha256((ROOT / 'build/m1/managed/GodotSharp/bin/Release/net10.0/GodotSharp.dll').read_bytes()).hexdigest(),
         lock['corelib']['native_sha256'],
         lock['corelib']['wasm_sha256'],
-        hashlib.sha256((ROOT / 'build/m1/calli/calli_bridges.json').read_bytes()).hexdigest(),
+        hashlib.sha256((calli_dir / 'calli_bridges.json').read_bytes()).hexdigest(),
     ]
     demo_logic_hash = aot_hashes.get('DemoLogic', '')
     if not demo_logic_hash:
@@ -231,7 +234,7 @@ if leanclr_runtime and not env.editor_build:
     hash_entries.append('  {nullptr, nullptr},')
     hash_table_body = '\n'.join(hash_entries)
 
-    registry = ROOT / 'build/m1/calli/modules.cpp'
+    registry = calli_dir / 'modules.cpp'
     registry.parent.mkdir(parents=True, exist_ok=True)
     registry.write_text(
         '// Generated registry; no runtime object layout is consumed by the host.\n'
