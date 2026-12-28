@@ -1,8 +1,15 @@
+#include "metadata/aot_module.h"
 #include "metadata/rt_metadata.h"
 
 #include <cstdint>
 #include <cstring>
 #include <vector>
+#ifdef __EMSCRIPTEN__
+#include <emscripten/emscripten.h>
+#define LEANCLR_GODOT_AOT_KEEPALIVE EMSCRIPTEN_KEEPALIVE
+#else
+#define LEANCLR_GODOT_AOT_KEEPALIVE
+#endif
 
 extern const leanclr::metadata::RtCalliBridge g_calli_bridges[];
 extern const uint32_t g_calli_bridge_count;
@@ -111,8 +118,8 @@ extern "C" void leanclr_godot_aot_record_hit() {
 	++s_aot_hit_count;
 }
 
-extern "C" uint64_t leanclr_godot_aot_hit_count() {
-	return s_aot_hit_count;
+extern "C" LEANCLR_GODOT_AOT_KEEPALIVE uint64_t leanclr_godot_aot_hit_count() {
+	return s_aot_hit_count + leanclr::metadata::AotModule::get_aot_execution_hit_count();
 }
 
 #ifndef LEANCLR_GODOT_HAS_DEMOLOGIC_COUNTERS
@@ -139,6 +146,7 @@ extern "C" const void *leanclr_godot_build_aot_modules(
 		LeanclrGodotAotModuleFilterFn ref_module_check,
 		void *user_data,
 		LeanclrGodotAotFilterSummary *out_summary) {
+	s_aot_hit_count = 0;
 	s_active_modules.clear();
 	s_active_generics.clear();
 	s_filtered_aot_modules = leanclr::metadata::RtAotModulesData{
