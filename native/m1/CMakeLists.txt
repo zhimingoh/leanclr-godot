@@ -12,9 +12,9 @@ if(EMSCRIPTEN)
 else()
     set(LEANCLR_HOST NATIVE CACHE STRING "" FORCE)
 endif()
-if(APPLE)
-    # Godot merges static libraries via libtool -static on Apple embedded targets;
-    # prefix LeanCLR's vendored zlib so it never collides with Godot's thirdparty/zlib.
+if(APPLE OR ANDROID)
+    # Godot also embeds thirdparty/zlib; prefix LeanCLR's vendored zlib so static linking
+    # on Apple (libtool -static) and Android (libgodot_android.so) never collides with Godot's zlib.
     set(LEANCLR_PREFIX_ZLIB ON CACHE BOOL "" FORCE)
 endif()
 set(LEANCLR_GC_DEBUG OFF CACHE BOOL "")
